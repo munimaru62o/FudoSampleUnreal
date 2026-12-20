@@ -7,10 +7,21 @@
 #include "DrawDebugHelpers.h"
 #include "Engine/World.h"
 #include "Grid/FudoGridLibrary.h"
+#include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
 #include "World/FudoTerrain.h"
 #include "World/FudoWater.h"
 #include "World/FudoWorldSubsystem.h"
+
+namespace
+{
+TAutoConsoleVariable<bool> CVarShowEditOutline{
+    TEXT("FudoSample.ShowEditOutline"),
+    true,
+    TEXT("Outlines the terrain cell that the camera looks at, which the mouse buttons edit (1 to show, 0 to hide)."),
+    ECVF_Default,
+};
+} // namespace
 
 AFudoSamplePlayerController::AFudoSamplePlayerController()
 {
@@ -28,7 +39,7 @@ void AFudoSamplePlayerController::Tick(float DeltaSeconds)
     }
 
 #if ENABLE_DRAW_DEBUG
-    const UFudoTerrain* terrain = FindTerrain();
+    const UFudoTerrain* terrain = CVarShowEditOutline.GetValueOnGameThread() ? FindTerrain() : nullptr;
     FIntVector hitCell;
     FIntVector cellBefore;
     if (terrain != nullptr && TraceView(*terrain, hitCell, cellBefore))
