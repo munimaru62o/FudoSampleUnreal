@@ -17,7 +17,7 @@ class UFudoTerrain;
  * The cell is picked with UFudoTerrain::Trace, along the view up to TraceDistance.
  * Digging empties the first filled cell, and placing fills the cell in front of it.
  * Water is added on the column of the first filled cell while F is held, if the level has water there.
- * Outside shipping builds, the picked cell is outlined every frame.
+ * Outside shipping builds, the picked cell is outlined every frame, unless the console variable FudoSample.ShowEditOutline is 0.
  */
 UCLASS()
 class FUDOSAMPLE_API AFudoSamplePlayerController : public APlayerController

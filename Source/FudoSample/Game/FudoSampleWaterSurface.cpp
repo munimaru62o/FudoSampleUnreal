@@ -7,6 +7,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "FudoSampleLog.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 #include "Rendering/FudoWaterParametersComponent.h"
@@ -24,11 +25,19 @@ constexpr double MaxLevelDistance = 100000.0;
 
 /** The most vertices along one side of the mesh. A larger area gets one vertex for every few columns. */
 constexpr int32 MaxVerticesPerSide = 1024;
+
+TAutoConsoleVariable<bool> CVarShowWaterSurface{
+    TEXT("FudoSample.ShowWaterSurface"),
+    true,
+    TEXT("Shows the surface that the sample draws the water with (1 to show, 0 to hide, e.g. to see only the debug view of the water)."),
+    ECVF_Default,
+};
 } // namespace
 
 AFudoSampleWaterSurface::AFudoSampleWaterSurface()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    // Ticks only to follow FudoSample.ShowWaterSurface
+    PrimaryActorTick.bCanEverTick = true;
 
     DrawBounds = CreateDefaultSubobject<UBoxComponent>(TEXT("DrawBounds"));
     DrawBounds->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -106,5 +115,15 @@ void AFudoSampleWaterSurface::BeginPlay()
     if (WaterParameters->UpdateMaterials() == 0)
     {
         UE_LOG(LogFudoSample, Warning, TEXT("%s: the material of the surface does not read the water (FudoWaterSurface)"), *GetName());
+    }
+}
+
+void AFudoSampleWaterSurface::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+
+    if (const bool shouldShow = CVarShowWaterSurface.GetValueOnGameThread(); Surface->IsVisible() != shouldShow)
+    {
+        Surface->SetVisibility(shouldShow);
     }
 }

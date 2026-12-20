@@ -74,6 +74,13 @@ The look is not tuned yet.
 Each of these levels has an `AFudoSampleDebugViewSetup`, which chooses the debug views that are shown when play begins.
 For example, turn off `Show Terrain` on it in `L_FudoCapture` to see only the water on the landscape.
 
+The sample's own drawing can be turned off from the console, e.g. to record the debug views alone:
+
+| Console variable | What it does |
+|---|---|
+| `FudoSample.ShowEditOutline 0` | Hides the outline of the cell in view (the cell is still edited) |
+| `FudoSample.ShowWaterSurface 0` | Hides the water surface of `AFudoSampleWaterSurface` |
+
 ## Commands
 
 | Command | What it does |
