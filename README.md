@@ -3,7 +3,7 @@
 A sample Unreal Engine 5.9 project that uses the Fudo plugin from [FudoEngine](https://github.com/munimaru62o/FudoEngine),
 a real-time simulation engine for water, wind, heat and terrain.
 
-> **Status: early development.** Editing the terrain and water flowing on it work so far. See FudoEngine for what is planned.
+> **Status: early development.** Editing the terrain, water flowing on it, and wind blowing around it work so far, and both reach Niagara particles. See FudoEngine for what is planned.
 
 It is a project for developing and checking the plugin, not a game to ship.
 It uses the plugin's debug module (FudoDebug), which is left out of shipping builds:
@@ -28,7 +28,18 @@ Then generate the project files from `FudoSample.uproject` and build, as for any
 
 ## Trying it
 
-Open `L_FudoSandbox` (the default level) and press Play. The terrain cells are shown as cubes, and the cell in view is outlined.
+Open `L_FudoNiagara` (the default level) and press Play.
+Its walls, hill, rocks and river banks are ordinary static meshes, turned into terrain by an `AFudoCaptureArea`.
+
+- In the south, an `AFudoSampleWaterSource` makes a spring up the river, the river winds between rocks, and an `AFudoSampleWaterDrain` takes the water away at its foot.
+  Leaves (`NS_FudoLeaves`) float down it.
+- In the north, the ambient wind of the `AFudoWindArea` blows from the west over a long wall, a hill, and a pocket open to the wind,
+  and an `AFudoSampleFan` adds a gust near the ground upwind.
+  Leaves blow along the ground and gather where the air stalls behind them,
+  and white streaks (`NS_FudoWindTracers`) drift with the wind in the air, so the stalls and the flow over the obstacles can be seen.
+- Both Niagara systems read the wind and the water through the plugin's `UFudoNiagaraParametersComponent`.
+
+In every level, the terrain can be edited and water added:
 
 | Input | Action |
 |---|---|
@@ -36,6 +47,10 @@ Open `L_FudoSandbox` (the default level) and press Play. The terrain cells are s
 | Left click | Dig the outlined cell |
 | Right click | Place stone on the face you look at |
 | F (hold) | Add water where you look, in a level with a water area (`AFudoWaterArea`) |
+
+`L_FudoSandbox` is an almost empty level, to try things in. The terrain cells are shown as cubes, and the cell in view is outlined.
+
+To watch the wind alone, open `L_FudoWind` and press Play. The debug view draws the wind in each cell as an arrow.
 
 To watch the water, open `L_FudoWater` and press Play.
 Its `AFudoSampleWaterSetup` builds the terrain, fills a pool, and opens the dam of the pool after 5 seconds.
