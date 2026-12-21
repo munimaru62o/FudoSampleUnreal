@@ -125,6 +125,7 @@ one sinks, and the others float at different heights and are carried away when t
 | `python Tools/sync_deps.py --check` | Check that `Plugins/Fudo/` matches the lock (no network, exit 1 if not, including while it is linked) |
 | `python Tools/sync_deps.py --local FudoEngine=../FudoEngine` | Copy from a local working copy of FudoEngine (the lock is not changed) |
 | `python Tools/sync_deps.py --link FudoEngine=../FudoEngine` | Link `Plugins/Fudo/` to a local working copy with junctions (Windows) |
+| `--yes` (added to any of the above) | Delete what the command replaces without asking |
 
 To work on the plugin itself, use `--link`:
 the files opened from this project are then the files of the FudoEngine working copy, and a change can be built right away.
@@ -133,6 +134,12 @@ Do not edit a copied `Plugins/Fudo/`: the next sync replaces it.
 The script only deletes what it made itself: a `Plugins/Fudo/` copy with its `.fudo-sync.json`,
 and the junctions and files that `--link` put into the FudoEngine working copy (recorded in `.deps/linked-files.json`).
 If anything else is in their place, it stops with an error instead of deleting it.
+Before deleting anything, it lists what it would delete and asks.
+Answering anything but `y` leaves that dependency as it was and stops,
+but dependencies that were already replaced earlier in the same run stay replaced.
+When there is no answer to read (e.g. when run from another script without input), it stops unless `--yes` is given.
+A junction is deleted by itself, never with the folder it points to.
+Junctions that are already the same as what `--link` would make are kept, so running `--link` again asks nothing.
 
 ## License
 

@@ -12,6 +12,7 @@ Usage:
     python Tools/sync_deps.py --check                          Check that the copies match the lock (no network, exit 1 if not)
     python Tools/sync_deps.py --local FudoEngine=../FudoEngine Copy from a local working copy (the lock is not changed)
     python Tools/sync_deps.py --link FudoEngine=../FudoEngine  Link to a local working copy with junctions (Windows, for daily work)
+    Add --yes to delete what the command replaces without asking (e.g. when run from another script).
 
 In link mode, the root folder is a junction to the plugin folder of the working copy,
 so a file opened from the Unreal project is the working copy's file, and a change can be built right away.
@@ -21,6 +22,7 @@ which the working copy has to ignore (they are not committed there).
 
 The script only deletes what it made itself: a root with its marker, and the junctions and files that --link put in.
 Anything else in their place stops it with an error.
+Before deleting, it lists what it would delete and asks, unless --yes is given. If there is no answer to read (e.g. no input), it stops.
 
 Requires Python 3.8+ and git.
 """
@@ -245,6 +247,34 @@ def remove_root(name, root):
         )
 
 
+def describe_path(path):
+    """How a path that is about to be deleted is shown when asking: a link with its target, a folder, or a file."""
+    if is_link(path):
+        return f"{path} (a junction to {get_link_target(path) or 'an unknown folder'}; the folder it points to is kept)"
+    if os.path.isdir(path):
+        return f"{path} (a folder and everything in it)"
+    return f"{path} (a file)"
+
+
+def confirm_removal(name, paths, assume_yes):
+    """Asks before deleting paths (to replace them), and raises if the answer is not yes. Asks nothing if paths is empty.
+
+    Called before anything of this dependency is changed, so a refusal leaves it as it was.
+    Dependencies that were synced earlier in the same run are not undone.
+    """
+    if len(paths) == 0 or assume_yes:
+        return
+    listing = "\n".join(f"  {describe_path(path)}" for path in paths)
+    print(f"{name}: these will be deleted and replaced:\n{listing}", flush=True)
+    # Not checked with isatty: Git Bash's terminal is a pipe to Python, but it can still be answered in
+    try:
+        answer = input("Delete and replace these? [y/N] ")
+    except EOFError:
+        raise SyncError(f"{name}: there is nothing to answer in, so nothing was deleted. Run the command again with --yes to delete them")
+    if answer.strip().lower() not in ("y", "yes"):
+        raise SyncError(f"{name}: nothing was deleted or changed")
+
+
 def hash_tree(root):
     """A hash of every file under root (paths and contents), except the marker and the editor's build outputs."""
     digest = hashlib.sha256()
@@ -312,7 +342,7 @@ def list_files(repository):
 # --- Assembling ---
 
 
-def assemble(name, dep, source, marker):
+def assemble(name, dep, source, marker, assume_yes):
     """Copies the mappings from a working copy (the cache or a local one) into a fresh root folder."""
     root = get_root(name, dep)
 
@@ -335,6 +365,7 @@ def assemble(name, dep, source, marker):
         copies.update(selected)
 
     check_root_replaceable(name, root)
+    confirm_removal(name, [root] if os.path.lexists(root) else [], assume_yes)
     remove_root(name, root)
     root.mkdir(parents=True)
     # A marker first, so a copy that stops halfway is still known as this script's and can be replaced next time
@@ -350,7 +381,7 @@ def assemble(name, dep, source, marker):
         file.write("\n")
 
 
-def sync_from_lock(name, dep, lock, update):
+def sync_from_lock(name, dep, lock, update, assume_yes):
     cache = CACHE_DIR / name
     entry = lock.get(name)
     is_new_entry = update or entry is None or entry.get("ref") != dep["ref"]
@@ -364,7 +395,7 @@ def sync_from_lock(name, dep, lock, update):
 
     run_git(["checkout", "--force", "--detach", entry["commit"]], cache)
     marker = {"name": name, "mode": "lock", "source": dep["repo"], "ref": entry["ref"], "commit": entry["commit"]}
-    assemble(name, dep, cache, marker)
+    assemble(name, dep, cache, marker, assume_yes)
     # Written only after the copy succeeded, so a commit that cannot be assembled never gets into the lock
     if is_new_entry:
         lock[name] = entry
@@ -372,16 +403,16 @@ def sync_from_lock(name, dep, lock, update):
     print(f"{name}: copied {entry['commit'][:12]} ({entry['ref']}) into {dep['root']}")
 
 
-def sync_from_local(name, dep, source):
+def sync_from_local(name, dep, source, assume_yes):
     commit = run_git(["rev-parse", "HEAD"], source).strip()
     dirty = run_git(["status", "--porcelain"], source).strip() != ""
     marker = {"name": name, "mode": "local", "source": str(source), "commit": commit, "dirty": dirty}
-    assemble(name, dep, source, marker)
+    assemble(name, dep, source, marker, assume_yes)
     state = " with uncommitted changes" if dirty else ""
     print(f"{name}: copied the working copy {source} ({commit[:12]}{state}) into {dep['root']}")
 
 
-def link_to_local(name, dep, source):
+def link_to_local(name, dep, source, assume_yes):
     root = get_root(name, dep)
     plugin = source / get_root_mapping(dep)["from"]
     if not plugin.is_dir():
@@ -404,8 +435,14 @@ def link_to_local(name, dep, source):
         destination = plugin / mapping["to"]
         if is_link(destination):
             is_owned = source_path.is_dir() and is_same_path(get_link_target(destination) or "", source_path)
+            # Already the junction that would be made, so it is kept instead of being deleted and made again
+            if is_owned:
+                continue
         elif os.path.lexists(destination):
             is_owned = source_path.is_file() and destination.is_file() and linked_files.get(str(destination)) == hash_file(destination)
+            # Already a copy of the same file, so it is kept instead of being deleted and copied again
+            if is_owned and hash_file(source_path) == hash_file(destination):
+                continue
         else:
             is_owned = True
         if not is_owned:
@@ -415,6 +452,11 @@ def link_to_local(name, dep, source):
             )
         links.append((source_path, destination))
     check_root_replaceable(name, root)
+    is_root_linked = is_link(root) and is_same_path(get_link_target(root) or "", plugin)
+    removals = [destination for _, destination in links if os.path.lexists(destination)]
+    if os.path.lexists(root) and not is_root_linked:
+        removals.append(root)
+    confirm_removal(name, removals, assume_yes)
 
     # A file copied in this run is only known as this script's once the records are saved.
     # If the run stops before that, the files copied in it are removed again,
@@ -437,9 +479,10 @@ def link_to_local(name, dep, source):
                 destination.unlink()
         raise
 
-    remove_root(name, root)
-    root.parent.mkdir(parents=True, exist_ok=True)
-    make_junction(root, plugin)
+    if not is_root_linked:
+        remove_root(name, root)
+        root.parent.mkdir(parents=True, exist_ok=True)
+        make_junction(root, plugin)
     print(f"{name}: linked {dep['root']} to {plugin}")
 
 
@@ -483,6 +526,7 @@ def main():
     mode.add_argument("--check", action="store_true", help="check that the copies match the lock (exit 1 if not)")
     mode.add_argument("--local", action="append", default=[], metavar="NAME=PATH", help="copy from a local working copy")
     mode.add_argument("--link", action="append", default=[], metavar="NAME=PATH", help="link to a local working copy")
+    parser.add_argument("--yes", action="store_true", help="delete what the command replaces without asking")
     args = parser.parse_args()
 
     config = load_config()
@@ -496,11 +540,11 @@ def main():
     link_sources = parse_sources(args.link, config)
     for name, dep in config.items():
         if name in local_sources:
-            sync_from_local(name, dep, local_sources[name])
+            sync_from_local(name, dep, local_sources[name], args.yes)
         elif name in link_sources:
-            link_to_local(name, dep, link_sources[name])
+            link_to_local(name, dep, link_sources[name], args.yes)
         elif len(local_sources) == 0 and len(link_sources) == 0:
-            sync_from_lock(name, dep, lock, args.update)
+            sync_from_lock(name, dep, lock, args.update, args.yes)
     print("If files were added or removed, regenerate the project files before building.")
     return 0
 
