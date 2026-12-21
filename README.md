@@ -44,8 +44,9 @@ In every level, the terrain can be edited and water added:
 | Input | Action |
 |---|---|
 | WASD and mouse | Fly and look around |
-| Left click | Dig the outlined cell |
-| Right click | Place stone on the face you look at |
+| Left click | Dig the outlined cells, or fill them with stone |
+| Right click | Switch between digging (yellow outline, centered on the cell you look at) and placing (cyan outline, on the face you look at) |
+| 1, 2, 3 | Edit 1, 3 or 5 cells along each axis at once |
 | F (hold) | Add water where you look, in a level with a water area (`AFudoWaterArea`) |
 
 `L_FudoSandbox` is a level to try editing in. All of its ground is Fudo terrain, shown as cubes, so every cell that is dug or placed can be seen,
