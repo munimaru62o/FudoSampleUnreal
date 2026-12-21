@@ -25,19 +25,23 @@ python Tools/sync_deps.py
 ```
 
 Then generate the project files from `FudoSample.uproject` and build, as for any C++ project.
+To work on the plugin itself, link it to a FudoEngine working copy instead (see [Commands](#commands)).
 
 ## Trying it
 
 Open `L_FudoNiagara` (the default level) and press Play.
-Its walls, hill, rocks and river banks are ordinary static meshes, turned into terrain by an `AFudoCaptureArea`.
+The levels are in `Content/Maps/`, and each shows one part of Fudo:
 
-- In the south, an `AFudoSampleWaterSource` makes a spring up the river, the river winds between rocks, and an `AFudoSampleWaterDrain` takes the water away at its foot.
-  Leaves (`NS_FudoLeaves`) float down it.
-- In the north, the ambient wind of the `AFudoWindArea` blows from the west over a long wall, a hill, and a pocket open to the wind,
-  and an `AFudoSampleFan` adds a gust near the ground upwind.
-  Leaves blow along the ground and gather where the air stalls behind them,
-  and white streaks (`NS_FudoWindTracers`) drift with the wind in the air, so the stalls and the flow over the obstacles can be seen.
-- Both Niagara systems read the wind and the water through the plugin's `UFudoNiagaraParametersComponent`.
+| Level | What it shows |
+|---|---|
+| `L_FudoNiagara` (default) | A river and the wind, read by Niagara particles |
+| `L_FudoSandbox` | Editing the terrain, and how the water and the wind change with it |
+| `L_FudoWind` | The wind alone, drawn as arrows |
+| `L_FudoWater` | A pool whose dam opens, with terrain built in code |
+| `L_FudoCapture` | Water flowing along an ordinary level with a landscape |
+| `L_FudoBuoyancy` | Things floating on the water, and carried away when a dam opens |
+
+### Controls
 
 In every level, the terrain can be edited and water added:
 
@@ -49,40 +53,68 @@ In every level, the terrain can be edited and water added:
 | 1, 2, 3 | Edit 1, 3 or 5 cells along each axis at once |
 | F (hold) | Add water where you look, in a level with a water area (`AFudoWaterArea`) |
 
-`L_FudoSandbox` is a level to try editing in. All of its ground is Fudo terrain, shown as cubes, so every cell that is dug or placed can be seen,
-and the water and the wind show how they change: a pool on a plateau to break open, a river from a spring to a drain,
-and a long wall, a hill and a pocket in the wind, with white streaks (`NS_FudoWindTracers`) drifting in it.
+The sample's own drawing can be turned off from the console, e.g. to record the debug views alone:
 
-To watch the wind alone, open `L_FudoWind` and press Play. The debug view draws the wind in each cell as an arrow.
+| Console variable | What it does |
+|---|---|
+| `FudoSample.ShowEditOutline 0` | Hides the outline of the cells in view, and the mode on the screen (the cells are still edited) |
+| `FudoSample.ShowWaterSurface 0` | Hides the water surface of `AFudoSampleWaterSurface` |
 
-To watch the water, open `L_FudoWater` and press Play.
+### L_FudoNiagara
+
+Its walls, hill, rocks and river banks are ordinary static meshes, turned into terrain by an `AFudoCaptureArea`.
+
+- In the south, an `AFudoSampleWaterSource` makes a spring up the river, the river winds between rocks, and an `AFudoSampleWaterDrain` takes the water away at its foot.
+  Leaves (`NS_FudoLeaves`) float down it.
+- In the north, the ambient wind of the `AFudoWindArea` blows from the west over a long wall, a hill, and a pocket open to the wind,
+  and an `AFudoSampleFan` adds a gust near the ground upwind.
+  Leaves blow along the ground and gather where the air stalls behind them,
+  and white streaks (`NS_FudoWindTracers`) drift with the wind in the air, so the stalls and the flow over the obstacles can be seen.
+- Both Niagara systems read the wind and the water through the plugin's `UFudoNiagaraParametersComponent`.
+
+### L_FudoSandbox
+
+A level to try editing in. All of its ground is Fudo terrain, shown as cubes, so every cell that is dug or placed can be seen.
+The water and the wind show how they change:
+
+- A pool on a plateau to break open.
+- A river from a spring to a drain, with a bed that slopes down.
+- A long wall, a hill and a pocket in the wind, with white streaks (`NS_FudoWindTracers`) drifting in it.
+
+https://github.com/user-attachments/assets/827e7a6b-c5c7-4dd4-9b16-973c5b654dd5
+
+*The side of the pool on the plateau is dug open, and the water runs down. Then stone is placed in its way, and the water is dammed.*
+
+### L_FudoWind
+
+The debug view draws the wind in each cell as an arrow.
+
+### L_FudoWater
+
 Its `AFudoSampleWaterSetup` builds the terrain, fills a pool, and opens the dam of the pool after 5 seconds.
 
-To watch water flow along an ordinary level, open `L_FudoCapture`, press Play, and hold F.
+### L_FudoCapture
+
+Press Play and hold F to add water.
 Its `AFudoCaptureArea` turns the landscape and the meshes in its box into terrain.
 The terrain is baked by its `AFudoBakedTerrain` into `L_FudoCapture_FudoTerrain`, so the level is not captured when play begins.
 After changing the level, press Bake on the `AFudoBakedTerrain` and save the level and the asset.
 
-To watch things float, open `L_FudoBuoyancy` and press Play.
+### L_FudoBuoyancy
+
 Its pool, walls and rocks are ordinary static meshes, turned into terrain by an `AFudoCaptureArea` when play begins,
 so the floating things collide with them while the water flows along the terrain.
 An `AFudoSamplePool` fills the pool, and an `AFudoSampleDam` opens the gate of the dam after 5 seconds: it empties its terrain cells and removes its mesh.
 Boxes and a log float with the plugin's `UFudoBuoyancyComponent`, each with its own `Buoyancy`:
 one sinks, and the others float at different heights and are carried away when the dam opens.
 
-The water levels have an `AFudoSampleWaterSurface`, which draws the water as a surface with the material `M_FudoSampleWater`.
-It reads the water (level, depth and velocity of each column) through the plugin's `UFudoWaterParametersComponent` and `FudoWater.ush`: fast water turns white.
-The look is not tuned yet.
+### Shared by the levels
 
-Each of these levels has an `AFudoSampleDebugViewSetup`, which chooses the debug views that are shown when play begins.
-For example, turn off `Show Terrain` on it in `L_FudoCapture` to see only the water on the landscape.
-
-The sample's own drawing can be turned off from the console, e.g. to record the debug views alone:
-
-| Console variable | What it does |
-|---|---|
-| `FudoSample.ShowEditOutline 0` | Hides the outline of the cell in view (the cell is still edited) |
-| `FudoSample.ShowWaterSurface 0` | Hides the water surface of `AFudoSampleWaterSurface` |
+- Each level has an `AFudoSampleDebugViewSetup`, which chooses the debug views that are shown when play begins.
+  For example, turn off `Show Terrain` on it in `L_FudoCapture` to see only the water on the landscape.
+- The levels with water have an `AFudoSampleWaterSurface`, which draws the water as a surface with the material `M_FudoSampleWater`.
+  It reads the water (level, depth and velocity of each column) through the plugin's `UFudoWaterParametersComponent` and `FudoWater.ush`: fast water turns white.
+  The look is not tuned yet.
 
 ## Commands
 
