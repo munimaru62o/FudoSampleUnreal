@@ -81,7 +81,7 @@ The water and the wind show how they change:
 - A river from a spring to a drain, with a bed that slopes down.
 - A long wall, a hill and a pocket in the wind, with white streaks (`NS_FudoWindTracers`) drifting in it.
 
-https://github.com/user-attachments/assets/78f1cd7a-a090-4d2a-b0c6-2c9ab0935ad1
+https://github.com/user-attachments/assets/827e7a6b-c5c7-4dd4-9b16-973c5b654dd5
 
 *The side of the pool on the plateau is dug open, and the water runs down. Then stone is placed in its way, and the water is dammed.*
 
