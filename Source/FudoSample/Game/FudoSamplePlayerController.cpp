@@ -137,7 +137,7 @@ bool AFudoSamplePlayerController::GetBrushCells(const FIntVector& hitCell, const
 int32 AFudoSamplePlayerController::GetBrushReach() const
 {
     const int32 size = BrushSizes.IsValidIndex(BrushIndex) ? BrushSizes[BrushIndex] : 1;
-    return FMath::Max(size, 1) / 2;
+    return (FMath::Max(size, 1) - 1) / 2;
 }
 
 void AFudoSamplePlayerController::AddWater(float deltaSeconds)
