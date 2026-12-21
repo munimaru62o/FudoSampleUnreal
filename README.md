@@ -19,6 +19,7 @@ a Shipping build works without the debug views, which also checks that the plugi
 
 The Fudo plugin is not committed to this repository.
 `Tools/sync_deps.py` assembles it into `Plugins/Fudo/` from the FudoEngine commit pinned in `fudo-deps.lock.json`.
+What goes where in the plugin is read from `Integrations/Unreal/plugin-layout.json` of that commit, the same file that FudoEngine packages its releases with.
 
 ```
 python Tools/sync_deps.py

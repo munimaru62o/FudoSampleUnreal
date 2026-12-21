@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Assembles the dependencies listed in fudo-deps.json (the Fudo plugin from FudoEngine) into this project.
 
-Each dependency is assembled into its "root" folder (e.g. Plugins/Fudo) from the "mappings" of fudo-deps.json:
+Each dependency is assembled into its "root" folder (e.g. Plugins/Fudo) as its "layout" file says.
+That file is in the dependency itself (for FudoEngine, Integrations/Unreal/plugin-layout.json) and is read from the commit that is used,
+so what goes where is written only in the dependency, and always matches its files.
+Each of its "mappings" puts a folder or a file ("from") at a path in the root ("to"):
 the mapping whose "to" is "" is the plugin itself, and the others put more folders or files into it
 (e.g. the core libraries' include/ and src/ into the FudoEngine module).
 The commit that is used is pinned in fudo-deps.lock.json, so a change in FudoEngine never changes this project by itself.
@@ -73,12 +76,9 @@ def load_config():
     with CONFIG_PATH.open(encoding="utf-8") as file:
         config = json.load(file)
     for name, dep in config.items():
-        for key in ("repo", "ref", "root", "mappings"):
+        for key in ("repo", "ref", "root", "layout"):
             if key not in dep:
                 raise SyncError(f'{name}: "{key}" is missing in {CONFIG_PATH.name}')
-        root_mappings = [mapping for mapping in dep["mappings"] if mapping["to"] == ""]
-        if len(root_mappings) != 1:
-            raise SyncError(f'{name}: exactly one mapping must have "to": "" (the folder that becomes the root)')
         get_root(name, dep)
     return config
 
@@ -92,8 +92,21 @@ def get_root(name, dep):
     return root
 
 
-def get_root_mapping(dep):
-    return next(mapping for mapping in dep["mappings"] if mapping["to"] == "")
+def load_mappings(name, dep, source):
+    """The mappings of the layout file in a working copy (the cache at the commit that is used, or a local one)."""
+    layout_path = source / dep["layout"]
+    if not layout_path.is_file():
+        raise SyncError(f"{name}: {layout_path} was not found. The commit may be older than the layout file, so use a newer one")
+    with layout_path.open(encoding="utf-8") as file:
+        mappings = json.load(file).get("mappings", [])
+    root_mappings = [mapping for mapping in mappings if mapping["to"] == ""]
+    if len(root_mappings) != 1:
+        raise SyncError(f'{name}: exactly one mapping of {layout_path} must have "to": "" (the folder that becomes the root)')
+    return mappings
+
+
+def get_root_mapping(mappings):
+    return next(mapping for mapping in mappings if mapping["to"] == "")
 
 
 def load_lock():
@@ -348,9 +361,8 @@ def assemble(name, dep, source, marker, assume_yes):
 
     # Every mapping is checked before the old copy is removed, so a failure leaves it as it was
     files = list_files(source)
-    optional = set(dep.get("optional", []))
     copies = {}
-    for mapping in dep["mappings"]:
+    for mapping in load_mappings(name, dep, source):
         source_path = mapping["from"].strip("/")
         target = root / mapping["to"]
         if source_path in files:
@@ -359,8 +371,6 @@ def assemble(name, dep, source, marker, assume_yes):
             prefix = source_path + "/"
             selected = {path: target / path[len(prefix) :] for path in files if path.startswith(prefix)}
         if len(selected) == 0:
-            if source_path in optional:
-                continue
             raise SyncError(f'{name}: "{source_path}" has no files in {source}')
         copies.update(selected)
 
@@ -414,7 +424,8 @@ def sync_from_local(name, dep, source, assume_yes):
 
 def link_to_local(name, dep, source, assume_yes):
     root = get_root(name, dep)
-    plugin = source / get_root_mapping(dep)["from"]
+    mappings = load_mappings(name, dep, source)
+    plugin = source / get_root_mapping(mappings)["from"]
     if not plugin.is_dir():
         raise SyncError(f"{name}: {plugin} is not a folder")
 
@@ -422,15 +433,12 @@ def link_to_local(name, dep, source, assume_yes):
     # a junction to the same source folder, or a file that it copied and that nobody changed since.
     # Everything is checked first, so a refusal leaves the working copy and the root as they were.
     linked_files = load_linked_files()
-    optional = set(dep.get("optional", []))
     links = []
-    for mapping in dep["mappings"]:
+    for mapping in mappings:
         if mapping["to"] == "":
             continue
         source_path = source / mapping["from"]
         if not source_path.exists():
-            if mapping["from"] in optional:
-                continue
             raise SyncError(f"{name}: {source_path} does not exist")
         destination = plugin / mapping["to"]
         if is_link(destination):
