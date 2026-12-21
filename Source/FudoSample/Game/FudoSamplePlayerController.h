@@ -49,7 +49,7 @@ class FUDOSAMPLE_API AFudoSamplePlayerController : public APlayerController
   private:
     /** How far from the camera cells can be picked, in centimeters. */
     UPROPERTY(EditAnywhere, Category = "Fudo", meta = (ClampMin = "0"))
-    double TraceDistance = 5000.0;
+    double TraceDistance = 1500.0;
 
     /** The material that the right mouse button places: an ID in the materials table (1 is stone in the sample's table). */
     UPROPERTY(EditAnywhere, Category = "Fudo", meta = (ClampMin = "0", ClampMax = "65535"))
