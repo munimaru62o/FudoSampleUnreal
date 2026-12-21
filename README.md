@@ -48,7 +48,9 @@ In every level, the terrain can be edited and water added:
 | Right click | Place stone on the face you look at |
 | F (hold) | Add water where you look, in a level with a water area (`AFudoWaterArea`) |
 
-`L_FudoSandbox` is an almost empty level, to try things in. The terrain cells are shown as cubes, and the cell in view is outlined.
+`L_FudoSandbox` is a level to try editing in. All of its ground is Fudo terrain, shown as cubes, so every cell that is dug or placed can be seen,
+and the water and the wind show how they change: a pool on a plateau to break open, a river from a spring to a drain,
+and a long wall, a hill and a pocket in the wind, with white streaks (`NS_FudoWindTracers`) drifting in it.
 
 To watch the wind alone, open `L_FudoWind` and press Play. The debug view draws the wind in each cell as an arrow.
 

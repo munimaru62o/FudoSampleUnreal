@@ -11,7 +11,7 @@ public class FudoSample : ModuleRules
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
 
-		// Files in a subfolder include the headers of this module from its root, e.g. "Setup/FudoSampleSetup.h"
+		// Files in a subfolder include the headers of this module from its root, e.g. "Setup/FudoSampleTerrainBox.h"
 		PrivateIncludePaths.Add(ModuleDirectory);
 
 		PrivateDependencyModuleNames.Add("FudoRuntime");
