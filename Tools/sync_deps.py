@@ -259,7 +259,8 @@ def describe_path(path):
 def confirm_removal(name, paths, assume_yes):
     """Asks before deleting paths (to replace them), and raises if the answer is not yes. Asks nothing if paths is empty.
 
-    Called before anything is changed, so a refusal leaves everything as it was.
+    Called before anything of this dependency is changed, so a refusal leaves it as it was.
+    Dependencies that were synced earlier in the same run are not undone.
     """
     if len(paths) == 0 or assume_yes:
         return

@@ -134,7 +134,9 @@ Do not edit a copied `Plugins/Fudo/`: the next sync replaces it.
 The script only deletes what it made itself: a `Plugins/Fudo/` copy with its `.fudo-sync.json`,
 and the junctions and files that `--link` put into the FudoEngine working copy (recorded in `.deps/linked-files.json`).
 If anything else is in their place, it stops with an error instead of deleting it.
-Before deleting anything, it lists what it would delete and asks, and answering anything but `y` leaves everything as it was.
+Before deleting anything, it lists what it would delete and asks.
+Answering anything but `y` leaves that dependency as it was and stops,
+but dependencies that were already replaced earlier in the same run stay replaced.
 When there is no answer to read (e.g. when run from another script without input), it stops unless `--yes` is given.
 A junction is deleted by itself, never with the folder it points to.
 Junctions that are already the same as what `--link` would make are kept, so running `--link` again asks nothing.
