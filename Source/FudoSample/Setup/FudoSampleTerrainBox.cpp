@@ -60,6 +60,8 @@ void AFudoSampleTerrainBox::BeginPlay()
     // Column by column, each up to the slope at its center
     const FFudoGridSpace space = terrain->GetSpace();
     const FVector size = box.GetSize();
+    // The highest point of the slope is at the top of the box, so a rising side starts that much lower
+    const double startTop = box.Max.Z - FMath::Max(0.0, -TopDrop.X) - FMath::Max(0.0, -TopDrop.Y);
     for (int32 y = min.Y; y <= max.Y; ++y)
     {
         for (int32 x = min.X; x <= max.X; ++x)
@@ -67,7 +69,7 @@ void AFudoSampleTerrainBox::BeginPlay()
             const FVector center = UFudoGridLibrary::CellToLocation(space, FIntVector(x, y, min.Z));
             const double alongX = FMath::Clamp((center.X - box.Min.X) / size.X, 0.0, 1.0);
             const double alongY = FMath::Clamp((center.Y - box.Min.Y) / size.Y, 0.0, 1.0);
-            const double top = FMath::Clamp(box.Max.Z - TopDrop.X * alongX - TopDrop.Y * alongY, box.Min.Z, box.Max.Z);
+            const double top = FMath::Clamp(startTop - TopDrop.X * alongX - TopDrop.Y * alongY, box.Min.Z, box.Max.Z);
             FillColumns(*terrain, FIntVector(x, y, min.Z), FIntVector(x, y, max.Z), top);
         }
     }
