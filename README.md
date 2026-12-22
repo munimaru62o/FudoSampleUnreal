@@ -65,12 +65,13 @@ The sample's own drawing can be turned off from the console, e.g. to record the 
 
 Its walls, hill, rocks and river banks are ordinary static meshes, turned into terrain by an `AFudoCaptureArea`.
 
-- In the south, an `AFudoSampleWaterSource` makes a spring up the river, the river winds between rocks, and an `AFudoSampleWaterDrain` takes the water away at its foot.
+- In the south, a `UFudoWaterSourceComponent` makes a spring up the river, the river winds between rocks, and a `UFudoWaterDrainComponent` takes the water away at its foot.
   Leaves (`NS_FudoLeaves`) float down it.
 - In the north, the ambient wind of the `AFudoWindArea` blows from the west over a long wall, a hill, and a pocket open to the wind,
-  and an `AFudoSampleFan` adds a gust near the ground upwind.
+  and a `UFudoWindForceComponent` adds a gust near the ground upwind.
   Leaves blow along the ground and gather where the air stalls behind them,
   and white streaks (`NS_FudoWindTracers`) drift with the wind in the air, so the stalls and the flow over the obstacles can be seen.
+- The spring, the drain and the gust are empty actors with a component of the plugin, without any code.
 - Both Niagara systems read the wind and the water through the plugin's `UFudoNiagaraParametersComponent`.
 
 ### L_FudoSandbox
