@@ -37,6 +37,7 @@ The levels are in `Content/Maps/`, and each shows one part of Fudo:
 |---|---|
 | `L_FudoNiagara` (default) | A river and the wind, read by Niagara particles |
 | `L_FudoSandbox` | Editing the terrain, and how the water and the wind change with it |
+| `L_FudoTunnels` | Water under bridges, through a channel under a wall, and into a tunnel that you dig |
 | `L_FudoWind` | The wind alone, drawn as arrows |
 | `L_FudoWater` | A pool whose dam opens, with terrain built in code |
 | `L_FudoCapture` | Water flowing along an ordinary level with a landscape |
@@ -59,7 +60,7 @@ The sample's own drawing can be turned off from the console, e.g. to record the 
 | Console variable | What it does |
 |---|---|
 | `FudoSample.ShowEditOutline 0` | Hides the outline of the cells in view, and the mode on the screen (the cells are still edited) |
-| `FudoSample.ShowWaterSurface 0` | Hides the water surface of `AFudoSampleWaterSurface` |
+| `FudoSample.ShowWaterSurface 0` | Hides the water surface of `AFudoSampleWaterSurface`, and the one under bridges and in tunnels |
 
 ### L_FudoNiagara
 
@@ -69,8 +70,7 @@ Its walls, hill, rocks and river banks are ordinary static meshes, turned into t
   Leaves (`NS_FudoLeaves`) float down it.
 - In the north, the ambient wind of the `AFudoWindArea` blows from the west over a long wall, a hill, and a pocket open to the wind,
   and a `UFudoWindForceComponent` adds a gust near the ground upwind.
-  Leaves blow along the ground and gather where the air stalls behind them,
-  and white streaks (`NS_FudoWindTracers`) drift with the wind in the air, so the stalls and the flow over the obstacles can be seen.
+  White streaks (`NS_FudoWindTracers`) drift with the wind in the air, so the stalls behind the obstacles and the flow over them can be seen.
 - The spring, the drain and the gust are empty actors with a component of the plugin, without any code.
 - Both Niagara systems read the wind and the water through the plugin's `UFudoNiagaraParametersComponent`.
 
@@ -86,6 +86,19 @@ The water and the wind show how they change:
 https://github.com/user-attachments/assets/827e7a6b-c5c7-4dd4-9b16-973c5b654dd5
 
 *The side of the pool on the plateau is dug open, and the water runs down. Then stone is placed in its way, and the water is dammed.*
+
+### L_FudoTunnels
+
+Shows the water under the ground. Like in `L_FudoSandbox`, all of its ground is Fudo terrain, shown as cubes:
+
+- **Bridges**: a river flows under a narrow and a wide bridge, and their decks stay dry.
+- **Channel**: two pools with a high wall between them, joined by a channel under the wall.
+  The west pool is filled when play begins. The water goes down through the channel and rises in the east pool, until both are about level.
+- **Tunnel**: a hill next to a pool, with a tunnel from its east side that ends 2 m before the pool.
+  Fly in and dig through the end: the pool runs out through the tunnel into the valley.
+
+The plugin's `AFudoLowerWaterSurface` draws the water under the ground, with the same material as the rest.
+To see it through the ground, enter `Fudo.Debug.ShowWater 1` in the console.
 
 ### L_FudoWind
 
