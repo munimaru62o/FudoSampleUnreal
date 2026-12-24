@@ -6,12 +6,11 @@
 #include "Components/BoxComponent.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 #include "FudoSampleLog.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
-#include "Rendering/FudoLowerWaterSurface.h"
+#include "Rendering/FudoLowerWaterSurfaceComponent.h"
 #include "Rendering/FudoWaterParametersComponent.h"
 #include "UObject/ConstructorHelpers.h"
 #include "World/FudoWater.h"
@@ -55,6 +54,14 @@ AFudoSampleWaterSurface::AFudoSampleWaterSurface()
     Surface->SetMaterial(0, material.Object);
 
     WaterParameters = CreateDefaultSubobject<UFudoWaterParametersComponent>(TEXT("WaterParameters"));
+    LowerSurface = CreateDefaultSubobject<UFudoLowerWaterSurfaceComponent>(TEXT("LowerSurface"));
+}
+
+void AFudoSampleWaterSurface::PostInitializeComponents()
+{
+    Super::PostInitializeComponents();
+    // Here, so it is set when the component begins play
+    LowerSurface->Material = Surface->GetMaterial(0);
 }
 
 void AFudoSampleWaterSurface::BeginPlay()
@@ -124,13 +131,8 @@ void AFudoSampleWaterSurface::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 
-    if (const bool shouldShow = CVarShowWaterSurface.GetValueOnGameThread(); Surface->IsVisible() != shouldShow)
+    if (const bool shouldHide = !CVarShowWaterSurface.GetValueOnGameThread(); IsHidden() != shouldHide)
     {
-        Surface->SetVisibility(shouldShow);
-        // The water under bridges and in tunnels
-        for (AFudoLowerWaterSurface* lowerSurface : TActorRange<AFudoLowerWaterSurface>(GetWorld()))
-        {
-            lowerSurface->SetActorHiddenInGame(!shouldShow);
-        }
+        SetActorHiddenInGame(shouldHide);
     }
 }
