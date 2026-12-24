@@ -431,6 +431,7 @@ def link_to_local(name, dep, source, assume_yes):
 
     # Only what this script made before is replaced in the working copy:
     # a junction to the same source folder, or a file that it copied and that nobody changed since.
+    # What is already the same as what it would make is kept, whoever made it.
     # Everything is checked first, so a refusal leaves the working copy and the root as they were.
     linked_files = load_linked_files()
     links = []
@@ -447,10 +448,12 @@ def link_to_local(name, dep, source, assume_yes):
             if is_owned:
                 continue
         elif os.path.lexists(destination):
-            is_owned = source_path.is_file() and destination.is_file() and linked_files.get(str(destination)) == hash_file(destination)
-            # Already a copy of the same file, so it is kept instead of being deleted and copied again
-            if is_owned and hash_file(source_path) == hash_file(destination):
+            are_files = source_path.is_file() and destination.is_file()
+            # Already a copy of the same file, so it is kept instead of being deleted and copied again.
+            # It does not matter who made it: another project linked to the same working copy has its own records
+            if are_files and hash_file(source_path) == hash_file(destination):
                 continue
+            is_owned = are_files and linked_files.get(str(destination)) == hash_file(destination)
         else:
             is_owned = True
         if not is_owned:
