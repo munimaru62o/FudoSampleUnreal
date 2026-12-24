@@ -66,8 +66,8 @@ The sample's own drawing can be turned off from the console, e.g. to record the 
 
 Its walls, hill, rocks and river banks are ordinary static meshes, turned into terrain by an `AFudoCaptureArea`.
 
-- In the south, a `UFudoWaterSourceComponent` makes a spring up the river, the river winds between rocks, and a `UFudoWaterDrainComponent` takes the water away at its foot.
-  Leaves (`NS_FudoLeaves`) float down it.
+- In the south, a `UFudoWaterSourceComponent` makes a spring up the river, the river winds between rocks and under a bridge, and a `UFudoWaterDrainComponent` takes the water away at its foot.
+  Leaves (`NS_FudoLeaves`) float down it, also under the bridge.
 - In the north, the ambient wind of the `AFudoWindArea` blows from the west over a long wall, a hill, and a pocket open to the wind,
   and a `UFudoWindForceComponent` adds a gust near the ground upwind.
   White streaks (`NS_FudoWindTracers`) drift with the wind in the air, so the stalls behind the obstacles and the flow over them can be seen.
