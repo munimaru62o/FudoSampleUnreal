@@ -9,6 +9,7 @@
 #include "FudoSampleWaterSurface.generated.h"
 
 class UBoxComponent;
+class UFudoLowerWaterSurfaceComponent;
 class UFudoWaterParametersComponent;
 class UProceduralMeshComponent;
 
@@ -23,8 +24,8 @@ class UProceduralMeshComponent;
  *
  * This is how a game draws the water itself: Fudo only gives the water to the material (UFudoWaterParametersComponent),
  * and the mesh and how the water looks are the game's.
- * It draws the water on top of the ground. An AFudoLowerWaterSurface with the same material draws the water under bridges and in tunnels.
- * The console variable FudoSample.ShowWaterSurface hides both while it is 0, e.g. to see only the debug view of the water.
+ * The mesh is the water on top of the ground. A UFudoLowerWaterSurfaceComponent with the same material draws the water under bridges and in tunnels.
+ * The console variable FudoSample.ShowWaterSurface hides the actor, and so both, while it is 0, e.g. to see only the debug view of the water.
  */
 UCLASS()
 class FUDOSAMPLE_API AFudoSampleWaterSurface : public AActor
@@ -35,6 +36,7 @@ class FUDOSAMPLE_API AFudoSampleWaterSurface : public AActor
     AFudoSampleWaterSurface();
 
   public:
+    virtual void PostInitializeComponents() override;
     virtual void Tick(float DeltaSeconds) override;
 
   protected:
@@ -55,4 +57,8 @@ class FUDOSAMPLE_API AFudoSampleWaterSurface : public AActor
 
     UPROPERTY(VisibleAnywhere, Category = "Fudo")
     TObjectPtr<UFudoWaterParametersComponent> WaterParameters;
+
+    /** Draws the water under bridges and in tunnels. It gets the material of Surface when play begins. */
+    UPROPERTY(VisibleAnywhere, Category = "Fudo")
+    TObjectPtr<UFudoLowerWaterSurfaceComponent> LowerSurface;
 };

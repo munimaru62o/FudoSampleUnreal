@@ -97,8 +97,7 @@ Shows the water under the ground. Like in `L_FudoSandbox`, all of its ground is 
 - **Tunnel**: a hill next to a pool, with a tunnel from its east side that ends 2 m before the pool.
   Fly in and dig through the end: the pool runs out through the tunnel into the valley.
 
-The plugin's `AFudoLowerWaterSurface` draws the water under the ground, with the same material as the rest.
-To see it through the ground, enter `Fudo.Debug.ShowWater 1` in the console.
+To see the water through the ground, enter `Fudo.Debug.ShowWater 1` in the console.
 
 ### L_FudoWind
 
@@ -129,6 +128,7 @@ one sinks, and the others float at different heights and are carried away when t
   For example, turn off `Show Terrain` on it in `L_FudoCapture` to see only the water on the landscape.
 - The levels with water have an `AFudoSampleWaterSurface`, which draws the water as a surface with the material `M_FudoSampleWater`.
   It reads the water (level, depth and velocity of each column) through the plugin's `UFudoWaterParametersComponent` and `FudoWater.ush`: fast water turns white.
+  Its `UFudoLowerWaterSurfaceComponent`, also of the plugin, draws the water under bridges and in tunnels with the same material.
   The look is not tuned yet.
 
 ## Commands
