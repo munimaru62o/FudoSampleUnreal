@@ -23,7 +23,8 @@ class UProceduralMeshComponent;
  *
  * This is how a game draws the water itself: Fudo only gives the water to the material (UFudoWaterParametersComponent),
  * and the mesh and how the water looks are the game's.
- * The console variable FudoSample.ShowWaterSurface hides it while it is 0, e.g. to see only the debug view of the water.
+ * It draws the water on top of the ground. An AFudoLowerWaterSurface with the same material draws the water under bridges and in tunnels.
+ * The console variable FudoSample.ShowWaterSurface hides both while it is 0, e.g. to see only the debug view of the water.
  */
 UCLASS()
 class FUDOSAMPLE_API AFudoSampleWaterSurface : public AActor
