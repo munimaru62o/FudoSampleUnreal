@@ -141,7 +141,8 @@ Answering anything but `y` leaves that dependency as it was and stops,
 but dependencies that were already replaced earlier in the same run stay replaced.
 When there is no answer to read (e.g. when run from another script without input), it stops unless `--yes` is given.
 A junction is deleted by itself, never with the folder it points to.
-Junctions that are already the same as what `--link` would make are kept, so running `--link` again asks nothing.
+Junctions and files that are already the same as what `--link` would make are kept, so running `--link` again asks nothing,
+and several projects can link to the same working copy.
 
 ## License
 
