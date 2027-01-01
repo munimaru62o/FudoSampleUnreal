@@ -13,6 +13,7 @@
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 #include "Settings/FudoMaterialRow.h"
+#include "UObject/ConstructorHelpers.h"
 #include "World/FudoWorldSubsystem.h"
 
 #include "fudo/core/grid/ChangeTracker.h"
@@ -46,6 +47,9 @@ AFudoSampleTerrainSurface::AFudoSampleTerrainSurface()
 {
     PrimaryActorTick.bCanEverTick = false;
     RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> material(TEXT("/Game/Materials/M_FudoSampleTerrain.M_FudoSampleTerrain"));
+    SurfaceMaterial = material.Object;
 }
 
 void AFudoSampleTerrainSurface::BeginPlay()

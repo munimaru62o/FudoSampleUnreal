@@ -38,6 +38,7 @@ The levels are in `Content/Maps/`, and each shows one part of Fudo:
 | `L_FudoNiagara` (default) | A river and the wind, read by Niagara particles |
 | `L_FudoSandbox` | Editing the terrain, and how the water and the wind change with it |
 | `L_FudoTunnels` | Water under bridges, through a channel under a wall, and into a tunnel that you dig |
+| `L_FudoCave` | A cave in smooth ground: dig through to the river, and the water and the wind come in |
 | `L_FudoWind` | The wind alone, drawn as arrows |
 | `L_FudoWater` | A pool whose dam opens, with terrain built in code |
 | `L_FudoCapture` | Water flowing along an ordinary level with a landscape |
@@ -98,6 +99,18 @@ Shows the water under the ground. Like in `L_FudoSandbox`, all of its ground is 
   Fly in and dig through the end: the pool runs out through the tunnel into the valley.
 
 To see the water through the ground, enter `Fudo.Debug.ShowWater 1` in the console.
+
+### L_FudoCave
+
+A hill between a river and low ground, with a cave that is open toward the low ground and ends at a wall, 3 to 5 m thick, before the river.
+Inside, a spring on a ledge falls into a pool, and a stream runs from it out of the cave between steps and rocks.
+Fly in and dig through the wall: the river runs through the cave, and the wind, which blows from the river, passes through it too.
+
+- The ground is calculated by an `AFudoSampleCaveHill` when play begins.
+- An `AFudoSampleTerrainSurface` draws the terrain as a smooth surface with collision, and makes the changed parts again after an edit (Surface Nets, `FudoSampleSurfaceNets`).
+- The spring is a `UFudoWaterSourceComponent`. Fudo does not calculate water in the air, so an `AFudoSampleWaterfall` draws the sheet between the ledge and the pool, from the water above and below.
+  The surface of the water uses `MI_FudoSampleWaterNoDrops` here, which hides the steep plate that it has at a drop.
+- The cave is 12 m wide or more, because a cell of the wind is 4 m. The wall is where no cell has both the air outside and the air in the cave, or the wind would pass through it before it is dug.
 
 ### L_FudoWind
 
