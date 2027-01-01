@@ -6,39 +6,130 @@
 #include "CoreMinimal.h"
 
 /**
- * @struct FFudoSampleCaveColumn
- * @brief The ground and the cave at one place seen from above. Heights are relative to the origin of the shape (cm).
+ * @struct FFudoSampleCaveRoom
+ * @brief A room of a cave: a dome over a bowl that holds water, with dry banks beside the way of the water (cm).
  */
-struct FFudoSampleCaveColumn
+struct FFudoSampleCaveRoom
 {
-    bool HasCave() const { return CaveTop > CaveFloor; }
+    /** In the middle of the room, at the height where the dome and the bowl meet. */
+    FVector Center = FVector::ZeroVector;
 
-    double GroundTop = 0.0;
+    /** Seen from above. */
+    double Radius = 0.0;
 
-    double CaveFloor = 0.0;
+    /** From Center up to the ceiling. */
+    double Height = 0.0;
 
-    /** The same as CaveFloor if there is no cave. Above GroundTop where the cave is open to the sky (its mouth). */
-    double CaveTop = 0.0;
+    /** From Center down to the bottom of the bowl. */
+    double Depth = 0.0;
+
+    /** The level that the water of the room rises to before it runs out into the next one. Unused in the last room, which has no way out. */
+    double OutletLevel = 0.0;
+
+    // The way of the water through the room, seen from above: from WaterStart over Center to WaterEnd
+    FVector2D WaterStart = FVector2D::ZeroVector;
+    FVector2D WaterEnd = FVector2D::ZeroVector;
+
+    /** How far the water reaches to the sides of its way. */
+    double WaterHalfWidth = 0.0;
+
+    /** In the middle of the tunnel that the water runs out through. Unused in the last room. */
+    FVector NextTunnelMiddle = FVector::ZeroVector;
 };
 
 /**
- * The shape of the ground of L_FudoCave: a hill with a wide cave through it.
+ * @class FFudoSampleCaveShape
+ * @brief The shape of a large cave in a block of rock, made from a seed. Positions are relative to the middle of the block (cm).
  *
- * From -Y to +Y: a river that flows toward +X, the hill, and low ground.
- * - The cave is open toward the low ground, and ends at a wall before the river.
- *   The river is higher than the bed of the stream in the cave, so it runs through the cave once the wall is dug.
- * - The middle of the cave is a hall with a ledge on its side toward +X. Water on the ledge falls into a pool, and runs along the stream.
- * - The cave is 12 m wide or more, to be several cells of the wind across.
+ * - The main rooms follow each other from -X to +X, and each is lower than the one before.
+ *   A tunnel leads from the edge of each room to a place high in the wall of the next one. So water from the first room
+ *   fills one bowl after the other, and falls into each room. The last bowl is a deep lake that takes a long time to fill.
+ * - Dry tunnels join rooms that are not next to each other.
+ * - The cave is open to the outside at -X, and through a hole in the ceiling of the largest room.
+ *   At +X, a tunnel ends at a wall: once it is dug, the wind blows through the cave.
+ * - Noise makes the walls rough, and dripstones stand on the floors and hang from the ceilings.
+ *
+ * Usage:
+ * @code
+ * const FFudoSampleCaveShape shape(seed);
+ * shape.GetFills(place, fills);   // One column of cells, from FFudoSampleCaveShape::Bottom up
+ * @endcode
  */
-namespace FudoSampleCaveShape
+class FFudoSampleCaveShape
 {
-/** Half the size of the ground along X and Y (cm). */
-extern const FVector2D HalfSize;
+  private:
+    /**
+     * @struct FTunnel
+     * @brief A part of a tunnel between two points of its floor.
+     */
+    struct FTunnel
+    {
+        FVector Start;
+        FVector End;
+        double Radius;
+        /** Whether a narrow channel in the floor keeps the way for the water free, however rough the floor is. */
+        bool HasChannel;
+    };
 
-/** The lowest and the highest place of the ground (cm). */
-constexpr double Bottom = -400.0;
-constexpr double Top = 2600.0;
+    /**
+     * @struct FDripstone
+     * @brief A cone that stands on a floor or hangs from a ceiling.
+     */
+    struct FDripstone
+    {
+        FVector Base;
+        double Radius;
+        /** Below 0 if it hangs. */
+        double Height;
+    };
 
-/** The ground and the cave at a place relative to the middle (cm). */
-FFudoSampleCaveColumn GetColumn(const FVector2D& place);
-} // namespace FudoSampleCaveShape
+  public:
+    /** Half the size of the block along X and Y. */
+    static constexpr double HalfSizeX = 11200.0;
+    static constexpr double HalfSizeY = 7200.0;
+
+    static constexpr double Bottom = -3200.0;
+    static constexpr double Top = 3200.0;
+
+    static constexpr int32 RoomCount = 5;
+
+  public:
+    explicit FFudoSampleCaveShape(int32 seed);
+
+  public:
+    /** The main rooms, from the first one that the water runs through to the last one. */
+    const TArray<FFudoSampleCaveRoom>& GetRooms() const { return Rooms; }
+
+    /**
+     * Writes how much of each cell in a column is rock (0 to 1), from Bottom up. Can be called from several threads at once.
+     *
+     * @param place The center of the column.
+     * @param fills One for each cell, so the size of a cell is the height of the block divided by their number.
+     */
+    void GetFills(const FVector2D& place, TArrayView<float> fills) const;
+
+  private:
+    void MakeRooms(FRandomStream& random);
+
+    /** Finds the way of the water through each room, after all of them were made. */
+    void FindWaterWays();
+    void MakeTunnels(FRandomStream& random);
+    void MakeDripstones(FRandomStream& random);
+
+    /** Adds the parts of a winding tunnel between two points of its floor. Returns the middle of the tunnel. */
+    FVector AddTunnel(FRandomStream& random, const FVector& start, const FVector& end, double radius, bool hasChannel);
+
+    /** The distance to the rock around a room without its roughness (cm), as in the .cpp. */
+    double GetRoomDistance(const FFudoSampleCaveRoom& room, const FVector& position) const;
+
+    /** How rough the walls are at a place: how far they are moved (cm). */
+    double GetRoughness(const FVector& position) const;
+
+  private:
+    /** Moves the noise, so each seed has its own. */
+    FVector NoiseOffset = FVector::ZeroVector;
+
+    TArray<FFudoSampleCaveRoom> Rooms;
+    TArray<FTunnel> Tunnels;
+    TArray<FDripstone> Dripstones;
+};

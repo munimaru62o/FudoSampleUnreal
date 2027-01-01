@@ -38,7 +38,7 @@ The levels are in `Content/Maps/`, and each shows one part of Fudo:
 | `L_FudoNiagara` (default) | A river and the wind, read by Niagara particles |
 | `L_FudoSandbox` | Editing the terrain, and how the water and the wind change with it |
 | `L_FudoTunnels` | Water under bridges, through a channel under a wall, and into a tunnel that you dig |
-| `L_FudoCave` | A cave in smooth ground: dig through to the river, and the water and the wind come in |
+| `L_FudoCave` | A large cave made from a seed, with waterfalls from lake to lake: dig a way out for the wind and the water |
 | `L_FudoWind` | The wind alone, drawn as arrows |
 | `L_FudoWater` | A pool whose dam opens, with terrain built in code |
 | `L_FudoCapture` | Water flowing along an ordinary level with a landscape |
@@ -102,15 +102,17 @@ To see the water through the ground, enter `Fudo.Debug.ShowWater 1` in the conso
 
 ### L_FudoCave
 
-A hill between a river and low ground, with a cave that is open toward the low ground and ends at a wall, 3 to 5 m thick, before the river.
-Inside, a spring on a ledge falls into a pool, and a stream runs from it out of the cave between steps and rocks.
-Fly in and dig through the wall: the river runs through the cave, and the wind, which blows from the river, passes through it too.
+A cave in a block of rock of 224 x 144 x 64 m, calculated from a seed when play begins. It is also a check that a large level runs well.
+Five rooms with lakes, pillars and dripstones are joined by winding tunnels, each room lower than the one before.
+A spring in the first room keeps the water running: it falls into one lake after the other, and slowly fills the last and deepest one.
+The wind comes in at the entrance and leaves through a hole in the ceiling of the largest room.
+Follow the water down to the last room, and dig through the wall at the end of the tunnel behind its lake, 4 m thick: then the wind blows through to there, too.
 
-- The ground is calculated by an `AFudoSampleCaveHill` when play begins.
+- An `AFudoSampleCave` fills the terrain and the lakes, and places the spring and the lights. Change its `Seed` for another cave (then also move the `PlayerStart` and the `NS_FudoWindTracers` actors to where its rooms are).
 - An `AFudoSampleTerrainSurface` draws the terrain as a smooth surface with collision, and makes the changed parts again after an edit (Surface Nets, `FudoSampleSurfaceNets`).
-- The spring is a `UFudoWaterSourceComponent`. Fudo does not calculate water in the air, so an `AFudoSampleWaterfall` draws the sheet between the ledge and the pool, from the water above and below.
-  The surface of the water uses `MI_FudoSampleWaterNoDrops` here, which hides the steep plate that it has at a drop.
-- The cave is 12 m wide or more, because a cell of the wind is 4 m. The wall is where no cell has both the air outside and the air in the cave, or the wind would pass through it before it is dug.
+- Fudo does not calculate water in the air, so an `AFudoSampleWaterfalls` lets soft pieces of water fall wherever water flows over an edge (`UFudoWater::FindWaterfalls`), also where you dig, with mist and drifting foam where they land.
+  The surface of the water uses `MI_FudoSampleWaterNoDrops` here, which hides the steep plate that it has at a drop, and fades the water out smoothly before it.
+- The main tunnels are 11 m wide, because a cell of the wind is 4 m. The wall to dig through is where no cell has both the air outside and the air in the cave, or the wind would pass through it before.
 
 ### L_FudoWind
 

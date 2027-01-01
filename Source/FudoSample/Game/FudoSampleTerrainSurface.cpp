@@ -3,6 +3,7 @@
 
 #include "Game/FudoSampleTerrainSurface.h"
 
+#include "Async/ParallelFor.h"
 #include "Components/SceneComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/World.h"
@@ -88,10 +89,43 @@ void AFudoSampleTerrainSurface::Update()
     }
 
     const double startSeconds = FPlatformTime::Seconds();
-    int32 updatedCount = 0;
-    for (const fudo::core::ChunkCoord& chunk : chunks.GetChunks())
+    // --- Surfaces ---
+    // On several threads, since there are thousands of chunks when the whole terrain is made. They only read
+    struct FChunkUpdate
     {
-        updatedCount += UpdateChunk(subsystem, chunk) ? 1 : 0;
+        FXxHash64 CellHash;
+        FFudoSampleSurface Surface;
+        bool HasChanged = false;
+    };
+    const std::span<const fudo::core::ChunkCoord> coords = chunks.GetChunks();
+    TArray<FChunkUpdate> updates;
+    updates.SetNum(static_cast<int32>(coords.size()));
+    const fudo::core::MaterialRegistry& materials = subsystem.GetFudoWorld()->GetMaterials();
+    const double cellSize = FudoConversion::FromFudoLength(terrain.GetSpace().CellSize);
+    ParallelFor(updates.Num(), [&](int32 index) {
+        FChunkUpdate& update = updates[index];
+        const FFudoSampleChunkCells cells = FudoSampleSurfaceNets::ReadCells(terrain, materials, coords[index]);
+        update.CellHash = HashCells(cells);
+        // Most edits change cells of one chunk only, so most of the chunks around it can be left as they are
+        const FXxHash64* lastHash = CellHashes.Find(FudoConversion::FromFudoChunk(coords[index]));
+        update.HasChanged = lastHash == nullptr || *lastHash != update.CellHash;
+        if (update.HasChanged)
+        {
+            update.Surface = FudoSampleSurfaceNets::MakeSurface(cells, cellSize);
+        }
+    });
+
+    // --- Meshes ---
+    int32 updatedCount = 0;
+    for (int32 index = 0; index < updates.Num(); ++index)
+    {
+        if (const FChunkUpdate& update = updates[index]; update.HasChanged)
+        {
+            const FIntVector chunk = FudoConversion::FromFudoChunk(coords[index]);
+            CellHashes.Add(chunk, update.CellHash);
+            UpdateMesh(subsystem, chunk, update.Surface);
+            ++updatedCount;
+        }
     }
     UE_LOG(LogFudoSample,
         Log,
@@ -101,30 +135,15 @@ void AFudoSampleTerrainSurface::Update()
         (FPlatformTime::Seconds() - startSeconds) * 1000.0);
 }
 
-bool AFudoSampleTerrainSurface::UpdateChunk(const UFudoWorldSubsystem& subsystem, const fudo::core::ChunkCoord& chunk)
+void AFudoSampleTerrainSurface::UpdateMesh(const UFudoWorldSubsystem& subsystem, const FIntVector& chunk, const FFudoSampleSurface& surface)
 {
-    const fudo::world::World& world = *subsystem.GetFudoWorld();
-    const fudo::terrain::Terrain& terrain = *world.GetTerrain();
-    const FIntVector key = FudoConversion::FromFudoChunk(chunk);
-
-    // Most edits change cells of one chunk only, so most of the chunks around it can be left as they are
-    const FFudoSampleChunkCells cells = FudoSampleSurfaceNets::ReadCells(terrain, world.GetMaterials(), chunk);
-    const FXxHash64 hash = HashCells(cells);
-    if (const FXxHash64* lastHash = CellHashes.Find(key); lastHash != nullptr && *lastHash == hash)
-    {
-        return false;
-    }
-    CellHashes.Add(key, hash);
-
-    const double cellSize = FudoConversion::FromFudoLength(terrain.GetSpace().CellSize);
-    const FFudoSampleSurface surface = FudoSampleSurfaceNets::MakeSurface(cells, cellSize);
     if (surface.Triangles.IsEmpty())
     {
-        if (TObjectPtr<UProceduralMeshComponent> mesh; Meshes.RemoveAndCopyValue(key, mesh))
+        if (TObjectPtr<UProceduralMeshComponent> mesh; Meshes.RemoveAndCopyValue(chunk, mesh))
         {
             mesh->DestroyComponent();
         }
-        return true;
+        return;
     }
 
     // --- Colors ---
@@ -143,16 +162,16 @@ bool AFudoSampleTerrainSurface::UpdateChunk(const UFudoWorldSubsystem& subsystem
     }
 
     // --- Mesh ---
-    TObjectPtr<UProceduralMeshComponent>& mesh = Meshes.FindOrAdd(key);
+    TObjectPtr<UProceduralMeshComponent>& mesh = Meshes.FindOrAdd(chunk);
     if (mesh == nullptr)
     {
-        const int32 chunkSize = fudo::core::GetChunkSizeInCells(terrain.GetSpace());
-        mesh = CreateMesh(FVector(key) * (chunkSize * cellSize));
+        const fudo::core::GridSpace space = subsystem.GetFudoWorld()->GetTerrain()->GetSpace();
+        const double chunkSize = fudo::core::GetChunkSizeInCells(space) * FudoConversion::FromFudoLength(space.CellSize);
+        mesh = CreateMesh(FVector(chunk) * chunkSize);
     }
     // No UVs, since the material can find its textures from the world position
     constexpr bool CreatesCollision = true;
     mesh->CreateMeshSection_LinearColor(0, surface.Vertices, surface.Triangles, surface.Normals, {}, colors, {}, CreatesCollision);
-    return true;
 }
 
 UProceduralMeshComponent* AFudoSampleTerrainSurface::CreateMesh(const FVector& location)

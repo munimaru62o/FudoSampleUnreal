@@ -12,6 +12,7 @@
 #include "FudoSampleTerrainSurface.generated.h"
 
 class UFudoWorldSubsystem;
+struct FFudoSampleSurface;
 class UMaterialInterface;
 class UProceduralMeshComponent;
 
@@ -43,12 +44,8 @@ class FUDOSAMPLE_API AFudoSampleTerrainSurface : public AActor
     /** Makes the surface again where the terrain changed since the last call. */
     void Update();
 
-    /**
-     * Makes the mesh of a chunk again, if the cells that it depends on changed.
-     *
-     * @return Whether they changed.
-     */
-    bool UpdateChunk(const UFudoWorldSubsystem& subsystem, const fudo::core::ChunkCoord& chunk);
+    /** Gives the mesh of a chunk its new surface. */
+    void UpdateMesh(const UFudoWorldSubsystem& subsystem, const FIntVector& chunk, const FFudoSampleSurface& surface);
 
     /** A new component for the mesh of a chunk. */
     UProceduralMeshComponent* CreateMesh(const FVector& location);
