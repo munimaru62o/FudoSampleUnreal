@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "FudoSampleLog.h"
 #include "Grid/FudoGridLibrary.h"
+#include "Setup/FudoSampleTerrainColumns.h"
 #include "World/FudoTerrain.h"
 #include "World/FudoWorldSubsystem.h"
 
@@ -54,7 +55,7 @@ void AFudoSampleTerrainBox::BeginPlay()
     }
     if (TopDrop.IsZero())
     {
-        FillColumns(*terrain, min, max, box.Max.Z);
+        FudoSampleTerrainColumns::FillUpTo(*terrain, min, max, box.Max.Z, FillMaterialId);
         return;
     }
     // Column by column, each up to the slope at its center
@@ -70,28 +71,7 @@ void AFudoSampleTerrainBox::BeginPlay()
             const double alongX = FMath::Clamp((center.X - box.Min.X) / size.X, 0.0, 1.0);
             const double alongY = FMath::Clamp((center.Y - box.Min.Y) / size.Y, 0.0, 1.0);
             const double top = FMath::Clamp(startTop - TopDrop.X * alongX - TopDrop.Y * alongY, box.Min.Z, box.Max.Z);
-            FillColumns(*terrain, FIntVector(x, y, min.Z), FIntVector(x, y, max.Z), top);
+            FudoSampleTerrainColumns::FillUpTo(*terrain, FIntVector(x, y, min.Z), FIntVector(x, y, max.Z), top, FillMaterialId);
         }
-    }
-}
-
-void AFudoSampleTerrainBox::FillColumns(UFudoTerrain& terrain, const FIntVector& min, const FIntVector& max, double top) const
-{
-    const FFudoGridSpace space = terrain.GetSpace();
-    const double cellSize = UFudoGridLibrary::GetCellSize(space);
-    const auto getBottom = [&](int32 z) { return UFudoGridLibrary::CellToLocation(space, FIntVector(min.X, min.Y, z)).Z - cellSize / 2.0; };
-    // The cells up to the top are filled completely, and the one that the top cuts through partly
-    int32 partZ = min.Z;
-    while (partZ <= max.Z && getBottom(partZ) + cellSize <= top)
-    {
-        ++partZ;
-    }
-    if (partZ > min.Z)
-    {
-        terrain.EnqueueFillBox(min, FIntVector(max.X, max.Y, partZ - 1), FillMaterialId);
-    }
-    if (const double share = partZ <= max.Z ? (top - getBottom(partZ)) / cellSize : 0.0; share > 0.0)
-    {
-        terrain.EnqueueFillBox(FIntVector(min.X, min.Y, partZ), FIntVector(max.X, max.Y, partZ), FillMaterialId, static_cast<float>(share));
     }
 }
