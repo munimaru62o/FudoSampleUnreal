@@ -8,14 +8,19 @@ public class FudoSample : ModuleRules
 	public FudoSample(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-	
+
+		// The core's headers reject NaN with comparisons, which the default of game builds may remove
+		FPSemantics = FPSemanticsMode.Precise;
+
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
 
 		// Files in a subfolder include the headers of this module from its root, e.g. "Setup/FudoSampleTerrainBox.h"
 		PrivateIncludePaths.Add(ModuleDirectory);
 
 		PrivateDependencyModuleNames.Add("FudoRuntime");
-		// For the mesh of the water surface (Game/FudoSampleWaterSurface.cpp)
+		// For reading the cells of the terrain from the core (Game/FudoSampleTerrainSurface.cpp)
+		PrivateDependencyModuleNames.Add("FudoEngine");
+		// For the meshes of the water and the terrain (Game/FudoSampleWaterSurface.cpp, Game/FudoSampleTerrainSurface.cpp)
 		PrivateDependencyModuleNames.Add("ProceduralMeshComponent");
 		// FudoDebug is left out of shipping builds, so the code that uses it is also left out there (UE_BUILD_SHIPPING)
 		if (Target.Configuration != UnrealTargetConfiguration.Shipping)
