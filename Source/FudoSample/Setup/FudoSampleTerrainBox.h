@@ -9,7 +9,6 @@
 #include "FudoSampleTerrainBox.generated.h"
 
 class UBoxComponent;
-class UFudoTerrain;
 
 /**
  * @class AFudoSampleTerrainBox
@@ -34,13 +33,6 @@ class FUDOSAMPLE_API AFudoSampleTerrainBox : public AActor
 
   protected:
     virtual void BeginPlay() override;
-
-  private:
-    /**
-     * Queues the edits that fill the columns of cells from min to max (both included) up to top (cm).
-     * Cells whose bottoms are at or above top are left as they are.
-     */
-    void FillColumns(UFudoTerrain& terrain, const FIntVector& min, const FIntVector& max, double top) const;
 
   private:
     /** The cells to fill. Not drawn in game and without collision. */
